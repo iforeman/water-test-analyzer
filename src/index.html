@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Water Test Analyzer - Ian's Fish Room Workshop</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="./lib/pdf.min.js"></script>
+    <script src="./lib/chart.min.js"></script>
+    <script src="./lib/jspdf.umd.min.js"></script>
+    <script src="./lib/html2canvas.min.js"></script>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Header -->
+      <header class="app-header">
+        <div class="header-content">
+          <h1>🐠 Water Test Analyzer</h1>
+          <p class="subtitle">MMWC's Fish Room</p>
+        </div>
+        <div class="header-actions">
+          <button
+            id="home-btn"
+            class="btn btn-secondary"
+            title="Return to dashboard"
+          >
+            🏠 Home
+          </button>
+          <button
+            id="add-species-btn"
+            class="btn btn-secondary"
+            title="Add custom fish/invertebrate species"
+          >
+            ➕ Add Species
+          </button>
+          <button
+            id="manage-species-btn"
+            class="btn btn-secondary"
+            title="Manage custom species"
+          >
+            🗂️ Manage
+          </button>
+          <button
+            id="load-sample-btn"
+            class="btn btn-secondary"
+            title="Load 3 sample water tests"
+          >
+            📊 Sample Data
+          </button>
+          <button
+            id="export-csv-btn"
+            class="btn btn-secondary"
+            title="Export all tests to CSV"
+          >
+            📥 Export
+          </button>
+          <button
+            id="import-pdf-btn"
+            class="btn btn-secondary"
+            title="Import from Science Direct PDF"
+          >
+            📄 Import PDF
+          </button>
+          <input
+            type="file"
+            id="pdf-file-input"
+            accept=".pdf"
+            style="display: none"
+          />
+          <button
+            id="trends-btn"
+            class="btn btn-secondary"
+            title="View historical trends"
+          >
+            📈 Trends
+          </button>
+          <button
+            id="compare-btn"
+            class="btn btn-secondary"
+            title="Compare two tests"
+          >
+            🔄 Compare
+          </button>
+          <button id="new-test-btn" class="btn btn-primary">+ New Test</button>
+          <button id="view-tests-btn" class="btn btn-secondary">
+            View Tests
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <!-- Dashboard View (Default) -->
+        <section id="dashboard-view" class="view active">
+          <div id="dashboard-alerts"></div>
+          <div class="dashboard-grid">
+            <!-- Latest Test Card -->
+            <div class="card">
+              <h2>Latest Test</h2>
+              <div id="latest-test-summary">
+                <p class="no-data">No tests recorded yet</p>
+              </div>
+            </div>
+
+            <!-- Quick Stats Card -->
+            <div class="card">
+              <h2>Quick Stats</h2>
+              <div id="quick-stats">
+                <div class="stat-item">
+                  <span class="stat-label">Total Tests:</span>
+                  <span class="stat-value" id="total-tests">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Last Test Date:</span>
+                  <span class="stat-value" id="last-test-date">-</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Species Compatibility Card -->
+            <div class="card">
+              <h2>Supported Species</h2>
+              <div id="species-list" class="species-grid">
+                <!-- Populated by JavaScript -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- New Test Form View -->
+        <section id="new-test-view" class="view">
+          <div class="form-container">
+            <h2>New Water Test</h2>
+            <form id="water-test-form">
+              <!-- Test Information -->
+              <fieldset>
+                <legend>Test Information</legend>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="test-date">Test Date *</label>
+                    <input
+                      type="date"
+                      id="test-date"
+                      name="test_date"
+                      required
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label for="lab-name">Laboratory *</label>
+                    <input
+                      type="text"
+                      id="lab-name"
+                      name="lab_name"
+                      placeholder="Science Direct Ltd"
+                      required
+                    />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="sample-location">Sample Location *</label>
+                  <input
+                    type="text"
+                    id="sample-location"
+                    name="sample_location"
+                    placeholder="Well head / Kitchen tap"
+                    required
+                  />
+                </div>
+              </fieldset>
+
+              <!-- Microbiological Parameters -->
+              <fieldset>
+                <legend>Microbiological Parameters</legend>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ecoli">E. coli (CFU/100ml) *</label>
+                    <input
+                      type="number"
+                      id="ecoli"
+                      name="ecoli"
+                      step="0.01"
+                      min="0"
+                      value="0"
+                      required
+                    />
+                    <small>Must be 0</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="total-coliforms"
+                      >Total Coliforms (CFU/100ml) *</label
+                    >
+                    <input
+                      type="number"
+                      id="total-coliforms"
+                      name="total_coliforms"
+                      step="0.01"
+                      min="0"
+                      value="0"
+                      required
+                    />
+                    <small>Must be 0</small>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="enterococci">Enterococci (CFU/100ml) *</label>
+                    <input
+                      type="number"
+                      id="enterococci"
+                      name="enterococci"
+                      step="0.01"
+                      min="0"
+                      value="0"
+                      required
+                    />
+                    <small>Must be 0</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="bacteria-22c">Bacteria 22°C (CFU/ml) *</label>
+                    <input
+                      type="number"
+                      id="bacteria-22c"
+                      name="bacteria_22c"
+                      step="0.01"
+                      min="0"
+                      value="0"
+                      required
+                    />
+                    <small>Target: <100</small>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="bacteria-37c">Bacteria 37°C (CFU/ml) *</label>
+                    <input
+                      type="number"
+                      id="bacteria-37c"
+                      name="bacteria_37c"
+                      step="0.01"
+                      min="0"
+                      value="0"
+                      required
+                    />
+                    <small>Target: <20</small>
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- Water Chemistry -->
+              <fieldset>
+                <legend>Water Chemistry (In-House Tests)</legend>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ph">pH *</label>
+                    <input
+                      type="number"
+                      id="ph"
+                      name="ph"
+                      step="0.01"
+                      min="0"
+                      max="14"
+                      required
+                    />
+                    <small>Target: 6.5-7.5</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="conductivity">Conductivity (µS/cm) *</label>
+                    <input
+                      type="number"
+                      id="conductivity"
+                      name="conductivity"
+                      step="1"
+                      min="0"
+                      required
+                    />
+                    <small>Target: 200-800</small>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="tds">TDS (mg/L) *</label>
+                    <input
+                      type="number"
+                      id="tds"
+                      name="tds"
+                      step="1"
+                      min="0"
+                      required
+                    />
+                    <small>Target: 100-400</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="total-alkalinity"
+                      >Total Alkalinity (mg/L CaCO₃) *</label
+                    >
+                    <input
+                      type="number"
+                      id="total-alkalinity"
+                      name="total_alkalinity"
+                      step="0.1"
+                      min="0"
+                      required
+                    />
+                    <small>= KH (°dH × 17.848)</small>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="total-hardness"
+                      >Total Hardness (mg/L CaCO₃) *</label
+                    >
+                    <input
+                      type="number"
+                      id="total-hardness"
+                      name="total_hardness"
+                      step="0.1"
+                      min="0"
+                      required
+                    />
+                    <small>= GH (°dH × 17.848)</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="iron">Iron (mg/L) *</label>
+                    <input
+                      type="number"
+                      id="iron"
+                      name="iron"
+                      step="0.000001"
+                      min="0"
+                      required
+                    />
+                    <small>Target: <0.3</small>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="manganese">Manganese (mg/L) *</label>
+                    <input
+                      type="number"
+                      id="manganese"
+                      name="manganese"
+                      step="0.0001"
+                      min="0"
+                      required
+                    />
+                    <small>Target: <0.05</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="nitrate">Nitrate (mg/L) *</label>
+                    <input
+                      type="number"
+                      id="nitrate"
+                      name="nitrate"
+                      step="0.1"
+                      min="0"
+                      required
+                    />
+                    <small>Target: <40</small>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="nitrite">Nitrite (mg/L) *</label>
+                    <input
+                      type="number"
+                      id="nitrite"
+                      name="nitrite"
+                      step="0.001"
+                      min="0"
+                      value="0"
+                      required
+                    />
+                    <small>Must be 0</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="chlorine-total">Chlorine Total (mg/L) *</label>
+                    <input
+                      type="number"
+                      id="chlorine-total"
+                      name="chlorine_total"
+                      step="0.001"
+                      min="0"
+                      value="0"
+                      required
+                    />
+                    <small>Should be 0 (well water)</small>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="chlorine-free">Chlorine Free (mg/L) *</label>
+                    <input
+                      type="number"
+                      id="chlorine-free"
+                      name="chlorine_free"
+                      step="0.001"
+                      min="0"
+                      value="0"
+                      required
+                    />
+                    <small>Should be 0 (well water)</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="turbidity">Turbidity (NTU) *</label>
+                    <input
+                      type="number"
+                      id="turbidity"
+                      name="turbidity"
+                      step="0.01"
+                      min="0"
+                      required
+                    />
+                    <small>Target: <1</small>
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- Subcontracted Parameters -->
+              <fieldset>
+                <legend>Subcontracted Parameters (Optional)</legend>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ammonia">Ammonia (mg/L)</label>
+                    <input
+                      type="number"
+                      id="ammonia"
+                      name="ammonia"
+                      step="0.001"
+                      min="0"
+                    />
+                    <small>Critical: Must be 0</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="copper">Copper (mg/L)</label>
+                    <input
+                      type="number"
+                      id="copper"
+                      name="copper"
+                      step="0.000001"
+                      min="0"
+                    />
+                    <small>Critical: <0.02</small>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="calcium">Calcium (mg/L)</label>
+                    <input
+                      type="number"
+                      id="calcium"
+                      name="calcium"
+                      step="0.1"
+                      min="0"
+                    />
+                    <small>Component of GH</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="magnesium">Magnesium (mg/L)</label>
+                    <input
+                      type="number"
+                      id="magnesium"
+                      name="magnesium"
+                      step="0.1"
+                      min="0"
+                    />
+                    <small>Component of GH</small>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="phosphate">Phosphate (mg/L)</label>
+                    <input
+                      type="number"
+                      id="phosphate"
+                      name="phosphate"
+                      step="0.01"
+                      min="0"
+                    />
+                    <small>For planted tanks: 0.5-2.0</small>
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- Notes -->
+              <fieldset>
+                <legend>Notes</legend>
+                <div class="form-group">
+                  <label for="notes">Additional Notes</label>
+                  <textarea
+                    id="notes"
+                    name="notes"
+                    rows="4"
+                    placeholder="Any additional observations or concerns..."
+                  ></textarea>
+                </div>
+              </fieldset>
+
+              <div class="form-actions">
+                <button
+                  type="button"
+                  id="cancel-test-btn"
+                  class="btn btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button type="submit" class="btn btn-primary">
+                  Save Test & Analyze
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Test List View -->
+        <section id="test-list-view" class="view">
+          <h2>All Water Tests</h2>
+          <div id="tests-list-container">
+            <!-- Populated by JavaScript -->
+          </div>
+        </section>
+
+        <!-- Test Analysis View -->
+        <section id="analysis-view" class="view">
+          <div id="analysis-container">
+            <!-- Populated by JavaScript when viewing analysis -->
+          </div>
+        </section>
+
+        <!-- Trends View -->
+        <section id="trends-view" class="view">
+          <div class="card">
+            <h2>Historical Trends</h2>
+            <div class="form-row" style="margin-bottom: var(--spacing-lg)">
+              <div class="form-group">
+                <label for="trend-parameter">Parameter</label>
+                <select id="trend-parameter">
+                  <option value="ph">pH</option>
+                  <option value="gh">GH (°dH)</option>
+                  <option value="kh">KH (°dH)</option>
+                  <option value="tds">TDS (mg/L)</option>
+                  <option value="ammonia">Ammonia (mg/L)</option>
+                  <option value="nitrite">Nitrite (mg/L)</option>
+                  <option value="nitrate">Nitrate (mg/L)</option>
+                  <option value="iron">Iron (mg/L)</option>
+                  <option value="copper">Copper (mg/L)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="trend-date-from">From</label>
+                <input type="date" id="trend-date-from" />
+              </div>
+              <div class="form-group">
+                <label for="trend-date-to">To</label>
+                <input type="date" id="trend-date-to" />
+              </div>
+            </div>
+            <div style="position: relative; height: 400px">
+              <canvas id="trend-chart"></canvas>
+            </div>
+            <p id="trend-no-data" class="no-data" style="display: none">
+              No test data available. Record some tests to see trends.
+            </p>
+          </div>
+        </section>
+
+        <!-- Compare View -->
+        <section id="compare-view" class="view">
+          <div class="card">
+            <h2>Compare Water Tests</h2>
+            <div class="form-row" style="margin-bottom: var(--spacing-lg)">
+              <div class="form-group">
+                <label for="compare-test-a">Test A</label>
+                <select id="compare-test-a"></select>
+              </div>
+              <div class="form-group">
+                <label for="compare-test-b">Test B</label>
+                <select id="compare-test-b"></select>
+              </div>
+              <div class="form-group" style="justify-content: flex-end">
+                <button id="compare-run-btn" class="btn btn-primary">
+                  Compare
+                </button>
+              </div>
+            </div>
+            <div id="compare-results"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="app.js"></script>
+    <script type="module">
+      // Ensure modules are loaded
+      import { fishSpecies } from "./data/fishSpecies.js";
+      console.log("Modules loaded, fish species count:", fishSpecies.length);
+    </script>
+  </body>
+</html>

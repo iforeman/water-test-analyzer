@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Tauri build output
+src-tauri/target/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Backup files
+*.backup
+
+# Database files (local data)
+*.db
